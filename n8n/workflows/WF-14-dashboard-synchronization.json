@@ -1,0 +1,108 @@
+{
+  "name": "WF-14 Dashboard Synchronization",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-14-n1",
+      "name": "Every 30 seconds",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 30
+            }
+          ]
+        }
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-14-n2",
+      "name": "Fetch tenant counters",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $vars.ENGINE_URL }}/v1/stats",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.ENGINE_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-14-n3",
+      "name": "Push snapshot",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO integration_logs (tenant_id, integration, operation, ok, detail) VALUES ('{{ $json.tenant_id }}', 'dashboard', 'snapshot', true, '{{ JSON.stringify($json) }}')",
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every 30 seconds": {
+      "main": [
+        [
+          {
+            "node": "Fetch tenant counters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch tenant counters": {
+      "main": [
+        [
+          {
+            "node": "Push snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Database Event"
+    }
+  ],
+  "pinData": {}
+}

@@ -1,0 +1,97 @@
+{
+  "name": "WF-10 Appointment Reminder",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-10-n1",
+      "name": "Every day 17:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-10-n2",
+      "name": "Find tomorrow's confirmed bookings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, tenant_id FROM bookings WHERE status IN ('Confirmed','Assigned') AND preferred_date = current_date + 1",
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-10-n3",
+      "name": "Queue reminder (one per booking)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO outbox_events (tenant_id, type, ref, payload) VALUES ('{{ $json.tenant_id }}', 'email.customer', '{{ $json.id }}:reminder', '{\"template\":\"appointment_reminder\"}') ON CONFLICT DO NOTHING",
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 17:00": {
+      "main": [
+        [
+          {
+            "node": "Find tomorrow's confirmed bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find tomorrow's confirmed bookings": {
+      "main": [
+        [
+          {
+            "node": "Queue reminder (one per booking)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {}
+}

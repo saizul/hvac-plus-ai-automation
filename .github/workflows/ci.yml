@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (engine + dashboard)
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit and acceptance tests
+        run: npm test
+      - name: n8n exports are up to date
+        run: npm run workflows && git diff --exit-code n8n/
+      - name: Build engine and dashboard
+        run: npm run build
+
+  database:
+    name: Postgres migrations + RLS checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply migrations, seed, run DB acceptance checks (T06, T13, T16)
+        run: |
+          createdb hvac
+          for f in db/migrations/*.sql db/seeds/*.sql db/tests/rls.sql; do psql -v ON_ERROR_STOP=1 -d hvac -f "$f"; done
+          test "$(psql -d hvac -tAc "select count(*) from information_schema.tables where table_schema='public'")" = 19

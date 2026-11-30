@@ -1,0 +1,92 @@
+{
+  "name": "WF-06 Booking Request Creation",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-06-n1",
+      "name": "When booking intent detected",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-06-n2",
+      "name": "Persist booking (idempotent)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO bookings (tenant_id, service_request_id, source_event_id, preferred_date, preferred_window) VALUES ('{{ $json.tenant_id }}', '{{ $json.service_request_id }}', '{{ $json.event_id }}', '{{ $json.preferred_date }}', '{{ $json.preferred_time }}') ON CONFLICT (tenant_id, source_event_id) DO NOTHING RETURNING id",
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-06-n3",
+      "name": "Queue confirmation email",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "parameters": {
+        "source": "parameter",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hvacplus-wf-09",
+          "cachedResultName": "WF-09"
+        }
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When booking intent detected": {
+      "main": [
+        [
+          {
+            "node": "Persist booking (idempotent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist booking (idempotent)": {
+      "main": [
+        [
+          {
+            "node": "Queue confirmation email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Booking Intent"
+    }
+  ],
+  "pinData": {}
+}

@@ -1,0 +1,85 @@
+{
+  "name": "WF-17 Global Error Handler",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-17-n1",
+      "name": "On any workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-17-n2",
+      "name": "Redact and summarise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const e = $json.execution || {}; const msg = String(e.error?.message || 'unknown').replace(/[\\w.+-]+@[\\w-]+\\.[\\w.-]+/g, '[email]').replace(/\\+?\\d[\\d\\s().-]{7,}\\d/g, '[phone]'); return [{ json: { workflow: $json.workflow?.name, message: msg } }];"
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-17-n3",
+      "name": "Write audit log",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO audit_logs (tenant_id, actor, action, target) SELECT id, 'n8n', 'workflow_error', '{{ $json.workflow }}: {{ $json.message }}' FROM tenants",
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "On any workflow error": {
+      "main": [
+        [
+          {
+            "node": "Redact and summarise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redact and summarise": {
+      "main": [
+        [
+          {
+            "node": "Write audit log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Workflow Error"
+    }
+  ],
+  "pinData": {}
+}

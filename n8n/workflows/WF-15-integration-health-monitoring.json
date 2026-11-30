@@ -1,0 +1,176 @@
+{
+  "name": "WF-15 Integration Health Monitoring",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-15-n1",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 * * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-15-n2",
+      "name": "Engine liveness",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $vars.ENGINE_URL }}/healthz",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.ENGINE_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "continueOnFail": true,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-15-n3",
+      "name": "Healthy?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-15-n4",
+      "name": "Record healthy",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO integration_logs (tenant_id, integration, operation, ok) SELECT id, 'engine', 'healthz', true FROM tenants",
+        "options": {}
+      },
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-15-n5",
+      "name": "Page on-call",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "parameters": {
+        "source": "parameter",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hvacplus-wf-17",
+          "cachedResultName": "WF-17"
+        }
+      },
+      "position": [
+        1120,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Engine liveness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Engine liveness": {
+      "main": [
+        [
+          {
+            "node": "Healthy?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Healthy?": {
+      "main": [
+        [
+          {
+            "node": "Record healthy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Page on-call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {}
+}

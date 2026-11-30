@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: HVAC Plus engine API
+  version: 0.1.0
+  description: Internal API called by the voice platform and the n8n workflows. Synthetic demo; not deployed publicly.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      summary: Liveness (WF-15)
+      responses: { '200': { description: OK } }
+  /v1/webhooks/voice:
+    post:
+      summary: Signed intake from the voice platform (WF-02)
+      parameters:
+        - { name: x-hvacplus-timestamp, in: header, required: true, schema: { type: integer }, description: Unix seconds }
+        - { name: x-hvacplus-signature, in: header, required: true, schema: { type: string }, description: 'hex HMAC-SHA256 of "<timestamp>.<raw body>"' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Intake' }
+      responses:
+        '202': { description: Accepted and persisted }
+        '200': { description: Duplicate event; nothing changed }
+        '401': { description: Missing, stale or invalid signature }
+        '404': { description: Unknown tenant }
+        '422': { description: Validation errors with field paths }
+  /v1/jobs/run:
+    post:
+      summary: Run due outbox and retry jobs (WF-12)
+      security: [{ bearer: [] }]
+      responses: { '200': { description: Number of jobs run }, '403': { description: Not allowed } }
+  /v1/handoffs/{id}/ack:
+    post:
+      summary: Operator acknowledges a handoff (WF-08)
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: Acknowledged }, '403': { description: Wrong tenant or role } }
+  /v1/stats:
+    get:
+      summary: Tenant counters for dashboard and daily report (WF-14, WF-16)
+      security: [{ bearer: [] }]
+      responses: { '200': { description: Counters }, '403': { description: Not allowed } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  schemas:
+    Intake:
+      type: object
+      required: [event_id, call_id, tenant_id, customer, service]
+      properties:
+        event_id: { type: string }
+        call_id: { type: string }
+        tenant_id: { type: string }
+        customer:
+          type: object
+          required: [first_name, phone, zip_code]
+          properties:
+            first_name: { type: string }
+            last_name: { type: string }
+            phone: { type: string, pattern: '^\+[1-9]\d{7,14}$' }
+            email: { type: string, format: email }
+            city: { type: string }
+            state: { type: string }
+            zip_code: { type: string, pattern: '^\d{5}(-\d{4})?$' }
+        service:
+          type: object
+          required: [category, issue]
+          properties:
+            category: { type: string }
+            issue: { type: string }
+            property_type: { enum: [Residential, Commercial] }
+            urgency: { enum: [Emergency, High, Normal, Low] }
+        intent: { enum: [service_request, information, human_requested, other] }
+        booking:
+          type: object
+          properties:
+            preferred_date: { type: string, format: date }
+            preferred_time: { enum: [Morning, Afternoon, Evening, Any] }
+            timezone: { type: string }
+        transcript_summary: { type: string }
+        recording_consent: { type: boolean }

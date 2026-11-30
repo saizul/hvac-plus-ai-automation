@@ -1,0 +1,133 @@
+{
+  "name": "WF-11 Booking Status Notification",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-11-n1",
+      "name": "Status change webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hvac/booking-status",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-11-n2",
+      "name": "Should notify?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "^(Confirmed|Rescheduled|Cancelled)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-11-n3",
+      "name": "Queue status email",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO outbox_events (tenant_id, type, ref, payload) VALUES ('{{ $json.body.tenant_id }}', 'email.customer', '{{ $json.body.booking_id }}:{{ $json.body.status }}', '{}') ON CONFLICT DO NOTHING",
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-11-n4",
+      "name": "No customer message",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 204
+        }
+      },
+      "position": [
+        900,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "Status change webhook": {
+      "main": [
+        [
+          {
+            "node": "Should notify?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should notify?": {
+      "main": [
+        [
+          {
+            "node": "Queue status email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No customer message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Status Change"
+    }
+  ],
+  "pinData": {}
+}

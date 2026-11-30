@@ -1,0 +1,27 @@
+{
+  "name": "HVAC Plus receptionist (Texas Comfort HVAC demo)",
+  "language": "en-US",
+  "platform": "provider-neutral: map to Retell AI or Vapi agent settings",
+  "llm": {
+    "provider": "configurable (OpenAI or Gemini)",
+    "temperature": 0.3,
+    "system_prompt_file": "system-prompt.md",
+    "tools_file": "tools.json"
+  },
+  "voice": {
+    "style": "warm, professional",
+    "interruptions": "allowed",
+    "max_silence_seconds": 8,
+    "end_call_after_silence_seconds": 30
+  },
+  "webhook": {
+    "url": "${ENGINE_PUBLIC_URL}/v1/webhooks/voice",
+    "signing": "HMAC-SHA256 over '<timestamp>.<body>' in x-hvacplus-signature, unix seconds in x-hvacplus-timestamp",
+    "secret_env": "VOICE_WEBHOOK_SECRET"
+  },
+  "recording": {
+    "enabled": false,
+    "disclosure_required": true
+  },
+  "status": "Configuration only. Not deployed to a live voice platform or phone number."
+}

@@ -1,0 +1,132 @@
+{
+  "name": "WF-16 Daily Operations Report",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-16-n1",
+      "name": "Every day 20:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 20 * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-16-n2",
+      "name": "Collect counters",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $vars.ENGINE_URL }}/v1/stats",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.ENGINE_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-16-n3",
+      "name": "Format report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const s = $json; return [{ json: { subject: 'Daily operations report', text: `Calls ${s.calls}, qualified ${s.qualified}, bookings ${s.bookings}, handoffs ${s.handoffs}, dead letters ${s.deadLetters}` } }];"
+      },
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-16-n4",
+      "name": "Queue report email",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO outbox_events (tenant_id, type, ref, payload) VALUES ('{{ $json.tenant_id }}', 'email.report', to_char(now(), 'YYYY-MM-DD'), '{}') ON CONFLICT DO NOTHING",
+        "options": {}
+      },
+      "position": [
+        900,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every day 20:00": {
+      "main": [
+        [
+          {
+            "node": "Collect counters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect counters": {
+      "main": [
+        [
+          {
+            "node": "Format report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format report": {
+      "main": [
+        [
+          {
+            "node": "Queue report email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {}
+}

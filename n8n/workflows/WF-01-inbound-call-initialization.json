@@ -1,0 +1,120 @@
+{
+  "name": "WF-01 Inbound Call Initialization",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-01-n1",
+      "name": "Call started webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hvac/call-started",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-01-n2",
+      "name": "Load tenant config",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT config, test_inbox FROM tenant_settings WHERE tenant_id = '{{ $json.body.tenant_id }}'",
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-01-n3",
+      "name": "Build agent context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const c = $input.first().json.config; return [{ json: { greeting: c.voice?.greeting, business_hours: c.business?.hours, service_area: c.service_area } }];"
+      },
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-01-n4",
+      "name": "Return context to voice agent",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "position": [
+        900,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Call started webhook": {
+      "main": [
+        [
+          {
+            "node": "Load tenant config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load tenant config": {
+      "main": [
+        [
+          {
+            "node": "Build agent context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build agent context": {
+      "main": [
+        [
+          {
+            "node": "Return context to voice agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Voice API"
+    }
+  ],
+  "pinData": {}
+}

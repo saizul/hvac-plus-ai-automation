@@ -1,0 +1,38 @@
+# Local demo stack. Synthetic data only; CRM_MODE=mock by default.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hvac}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hvac}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d/1-migrations:ro
+      - ./deploy/initdb.sh:/docker-entrypoint-initdb.d/0-run.sh:ro
+      - ./db/seeds:/seeds:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hvac}"]
+      interval: 5s
+  engine:
+    build: { context: ., dockerfile: deploy/engine.Dockerfile }
+    env_file: .env
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: { db: { condition: service_healthy } }
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set in .env}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: db
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-hvac}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:-hvac}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_POSTGRESDB_SCHEMA: n8n
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: ["./n8n/workflows:/workflows:ro", "n8ndata:/home/node/.n8n"]
+    depends_on: { db: { condition: service_healthy } }
+  dashboard:
+    build: { context: ., dockerfile: deploy/dashboard.Dockerfile }
+    ports: ["127.0.0.1:3100:80"]
+volumes: { pgdata: {}, n8ndata: {} }

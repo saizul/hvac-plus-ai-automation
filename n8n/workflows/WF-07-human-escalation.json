@@ -1,0 +1,99 @@
+{
+  "name": "WF-07 Human Escalation",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-07-n1",
+      "name": "When escalation required",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-07-n2",
+      "name": "Create handoff record",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO handoffs (tenant_id, call_id, reason, priority, destination, ack_deadline) VALUES ('{{ $json.tenant_id }}', '{{ $json.call_id }}', '{{ $json.reason }}', '{{ $json.priority }}', 'operators', now() + interval '5 minutes') RETURNING id",
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-07-n3",
+      "name": "Notify operators via engine outbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.ENGINE_URL }}/v1/jobs/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.ENGINE_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When escalation required": {
+      "main": [
+        [
+          {
+            "node": "Create handoff record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create handoff record": {
+      "main": [
+        [
+          {
+            "node": "Notify operators via engine outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Escalation Intent"
+    }
+  ],
+  "pinData": {}
+}

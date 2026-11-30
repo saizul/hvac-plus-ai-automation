@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-brand: #0b63ce;
+  --color-ink: #0f172a;
+}
+
+body { @apply bg-slate-50 text-ink antialiased; }
+.card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
+.pill { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+.btn { @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand; }
+.btn-primary { @apply border-brand bg-brand text-white hover:bg-blue-700; }
+th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+td { @apply px-3 py-2 text-sm text-slate-700 border-t border-slate-100; }

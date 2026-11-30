@@ -1,0 +1,138 @@
+{
+  "name": "WF-12 Retry & Recovery",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-12-n1",
+      "name": "Every minute",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "* * * * *"
+            }
+          ]
+        }
+      },
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-12-n2",
+      "name": "Run due outbox and retry jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.ENGINE_URL }}/v1/jobs/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.ENGINE_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-12-n3",
+      "name": "Any dead letters?",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT count(*)::int AS dead FROM dead_letter_jobs WHERE resolved_at IS NULL",
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-12-n4",
+      "name": "Alert if new dead letters",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "parameters": {
+        "source": "parameter",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hvacplus-wf-17",
+          "cachedResultName": "WF-17"
+        }
+      },
+      "position": [
+        900,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every minute": {
+      "main": [
+        [
+          {
+            "node": "Run due outbox and retry jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run due outbox and retry jobs": {
+      "main": [
+        [
+          {
+            "node": "Any dead letters?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any dead letters?": {
+      "main": [
+        [
+          {
+            "node": "Alert if new dead letters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Failed Job"
+    }
+  ],
+  "pinData": {}
+}

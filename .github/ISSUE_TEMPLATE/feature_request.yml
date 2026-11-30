@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a module, workflow, industry config or dashboard view
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: Problem it solves}
+    validations: {required: true}
+  - type: textarea
+    id: proposal
+    attributes: {label: Proposed change}

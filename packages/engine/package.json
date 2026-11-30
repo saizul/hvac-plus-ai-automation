@@ -1,0 +1,37 @@
+{
+  "name": "@hvac-plus/engine",
+  "version": "0.1.0",
+  "description": "Core engine: intake validation, lead rules, CRM upsert + readback, bounded retry, idempotent outbox and booking state machine.",
+  "license": "MIT",
+  "author": "Saizul Amin",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/serve.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  }
+}

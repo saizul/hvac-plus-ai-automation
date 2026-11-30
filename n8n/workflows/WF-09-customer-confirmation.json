@@ -1,0 +1,99 @@
+{
+  "name": "WF-09 Customer Confirmation",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-09-n1",
+      "name": "When booking persisted",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-09-n2",
+      "name": "Queue email in outbox",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO outbox_events (tenant_id, type, ref, payload) VALUES ('{{ $json.tenant_id }}', 'email.customer', '{{ $json.booking_id }}', '{\"template\":\"booking_request_received\"}') ON CONFLICT DO NOTHING",
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-09-n3",
+      "name": "Deliver via engine (ledger dedupes)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $vars.ENGINE_URL }}/v1/jobs/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $vars.ENGINE_TOKEN }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When booking persisted": {
+      "main": [
+        [
+          {
+            "node": "Queue email in outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue email in outbox": {
+      "main": [
+        [
+          {
+            "node": "Deliver via engine (ledger dedupes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Booking Persisted"
+    }
+  ],
+  "pinData": {}
+}

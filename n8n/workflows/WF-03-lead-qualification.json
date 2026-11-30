@@ -1,0 +1,86 @@
+{
+  "name": "WF-03 Lead Qualification",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-03-n1",
+      "name": "When called by WF-02",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-03-n2",
+      "name": "Read engine qualification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const q = $json.qualification; return [{ json: { call_id: $json.call_id, category: q.category, escalate: q.escalate, reasons: q.reasons } }];"
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-03-n3",
+      "name": "Store lead row",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO leads (tenant_id, call_id, category, reasons, in_service_area) VALUES ('{{ $json.tenant_id }}', '{{ $json.call_id }}', '{{ $json.category }}', ARRAY[]::text[], true) ON CONFLICT (call_id) DO NOTHING",
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When called by WF-02": {
+      "main": [
+        [
+          {
+            "node": "Read engine qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read engine qualification": {
+      "main": [
+        [
+          {
+            "node": "Store lead row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Internal Event"
+    }
+  ],
+  "pinData": {}
+}

@@ -1,0 +1,155 @@
+{
+  "name": "WF-13 Duplicate Event Prevention",
+  "nodes": [
+    {
+      "id": "hvacplus-wf-13-n1",
+      "name": "When an event arrives",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-13-n2",
+      "name": "Claim event id",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO webhook_events (tenant_id, event_id, payload, signature_ok) VALUES ('{{ $json.tenant_id }}', '{{ $json.event_id }}', '{{ JSON.stringify($json) }}'::jsonb, true) ON CONFLICT (tenant_id, event_id) DO NOTHING RETURNING event_id",
+        "options": {}
+      },
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-13-n3",
+      "name": "First delivery?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.event_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-13-n4",
+      "name": "Continue to intake",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1,
+      "parameters": {
+        "source": "parameter",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "hvacplus-wf-03",
+          "cachedResultName": "WF-03"
+        }
+      },
+      "position": [
+        900,
+        300
+      ]
+    },
+    {
+      "id": "hvacplus-wf-13-n5",
+      "name": "Drop duplicate and audit",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO audit_logs (tenant_id, actor, action, target) VALUES ('{{ $json.tenant_id }}', 'system', 'duplicate_event_blocked', '{{ $json.event_id }}')",
+        "options": {}
+      },
+      "position": [
+        1120,
+        480
+      ]
+    }
+  ],
+  "connections": {
+    "When an event arrives": {
+      "main": [
+        [
+          {
+            "node": "Claim event id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim event id": {
+      "main": [
+        [
+          {
+            "node": "First delivery?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First delivery?": {
+      "main": [
+        [
+          {
+            "node": "Continue to intake",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Drop duplicate and audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "hvacplus-wf-17",
+    "saveDataErrorExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "hvac-plus"
+    },
+    {
+      "name": "Incoming Event"
+    }
+  ],
+  "pinData": {}
+}

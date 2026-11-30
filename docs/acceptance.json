@@ -1,0 +1,128 @@
+[
+  {
+    "id": "T01",
+    "scenario": "Live inbound call",
+    "expected": "AI answers successfully",
+    "status": "Blocked",
+    "evidence": "Needs an authorised U.S. number and a voice platform account (Retell AI or Vapi). Not provisioned for this proof of concept."
+  },
+  {
+    "id": "T02",
+    "scenario": "Customer intake",
+    "expected": "Required fields captured",
+    "status": "Passed",
+    "evidence": "Schema validation of the voice tool-call payload; invalid payloads rejected with field paths."
+  },
+  {
+    "id": "T03",
+    "scenario": "Lead qualification",
+    "expected": "Correct category assigned",
+    "status": "Passed",
+    "evidence": "Deterministic rules from the industry config: Qualified, High Priority, Emergency, Spam, Unqualified."
+  },
+  {
+    "id": "T04",
+    "scenario": "CRM write",
+    "expected": "Correct HubSpot record created or updated",
+    "status": "Simulated",
+    "evidence": "Run against the in-memory HubSpot mock. The HTTP adapter is unit-tested with a stubbed fetch, not against a live portal."
+  },
+  {
+    "id": "T05",
+    "scenario": "CRM readback",
+    "expected": "Stored data matches expected values",
+    "status": "Simulated",
+    "evidence": "Readback comparison catches a dropped field (mock injects the fault)."
+  },
+  {
+    "id": "T06",
+    "scenario": "Booking request",
+    "expected": "Durable booking record created",
+    "status": "Passed",
+    "evidence": "Engine persists before acknowledging; Postgres check in db/tests/rls.sql confirms the row and its unique source event."
+  },
+  {
+    "id": "T07",
+    "scenario": "Human escalation",
+    "expected": "Handoff request delivered",
+    "status": "Simulated",
+    "evidence": "Handoff created and operator notification captured by the test inbox (no real email or Slack)."
+  },
+  {
+    "id": "T08",
+    "scenario": "Operator acknowledgement",
+    "expected": "Handoff status updated",
+    "status": "Passed",
+    "evidence": "Ack, RBAC refusal for viewers, and timeout fallback to the callback queue."
+  },
+  {
+    "id": "T09",
+    "scenario": "Confirmation email",
+    "expected": "One test confirmation delivered",
+    "status": "Simulated",
+    "evidence": "Exactly one message in the controlled test inbox; no email provider connected."
+  },
+  {
+    "id": "T10",
+    "scenario": "Status notification",
+    "expected": "Correct update delivered",
+    "status": "Simulated",
+    "evidence": "Confirmed status sends the matching template; invalid transitions rejected."
+  },
+  {
+    "id": "T11",
+    "scenario": "Simulated CRM failure",
+    "expected": "Event retained without data loss",
+    "status": "Simulated",
+    "evidence": "Mock returns 503; call, booking and pending job are all retained."
+  },
+  {
+    "id": "T12",
+    "scenario": "Bounded retry",
+    "expected": "Recovery or controlled failure state",
+    "status": "Simulated",
+    "evidence": "Recovers after two injected failures; dead-letters after 4 attempts; manual requeue works."
+  },
+  {
+    "id": "T13",
+    "scenario": "Duplicate event replay",
+    "expected": "One intended record and confirmation",
+    "status": "Simulated",
+    "evidence": "Same event x3 plus a lost CRM response: 1 contact, 1 deal, 1 booking, 1 email. DB unique constraints verified in Postgres."
+  },
+  {
+    "id": "T14",
+    "scenario": "Operator dashboard",
+    "expected": "Outcomes, handoffs and errors visible",
+    "status": "Simulated",
+    "evidence": "Engine exposes per-tenant counters; the Next.js dashboard renders them on synthetic data."
+  },
+  {
+    "id": "T15",
+    "scenario": "Unauthorized access",
+    "expected": "Access denied",
+    "status": "Passed",
+    "evidence": "Real HTTP server: unsigned / wrongly signed webhook 401, missing token 403, viewer role 403."
+  },
+  {
+    "id": "T16",
+    "scenario": "Tenant isolation",
+    "expected": "Cross-business data access prevented",
+    "status": "Passed",
+    "evidence": "Engine tenant scoping plus Postgres row-level security checks (db/tests/rls.sql, run in CI)."
+  },
+  {
+    "id": "T17",
+    "scenario": "Deployment rollback",
+    "expected": "Previous stable version restored",
+    "status": "Not Tested",
+    "evidence": "No staging deployment exists yet. Procedure documented in docs/RUNBOOK.md."
+  },
+  {
+    "id": "T18",
+    "scenario": "Handover documentation",
+    "expected": "Operator can follow documented procedures",
+    "status": "Not Tested",
+    "evidence": "Runbook written; needs a walkthrough by a real operator."
+  }
+]

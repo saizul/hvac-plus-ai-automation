@@ -1,0 +1,218 @@
+[
+  {
+    "type": "function",
+    "name": "check_service_area",
+    "description": "Check whether a ZIP code is inside the business's service area before offering a booking.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "zip_code": {
+          "type": "string",
+          "pattern": "^\\d{5}$"
+        }
+      },
+      "required": [
+        "zip_code"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "type": "function",
+    "name": "lookup_customer",
+    "description": "Find an existing customer by callback phone number so the agent can greet them and skip known questions.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "description": "E.164, e.g. +12025550142"
+        }
+      },
+      "required": [
+        "phone"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "type": "function",
+    "name": "submit_intake",
+    "description": "Submit the structured service request. The backend validates it, applies lead rules, persists it and returns the next step. Call once per call.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "type": "object",
+          "properties": {
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "street": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "zip_code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "first_name",
+            "phone",
+            "zip_code"
+          ]
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "AC Repair",
+                "Heating Repair",
+                "Installation",
+                "Maintenance",
+                "Indoor Air Quality",
+                "Ductwork",
+                "Thermostat"
+              ]
+            },
+            "issue": {
+              "type": "string"
+            },
+            "property_type": {
+              "type": "string",
+              "enum": [
+                "Residential",
+                "Commercial"
+              ]
+            },
+            "urgency": {
+              "type": "string",
+              "enum": [
+                "Emergency",
+                "High",
+                "Normal",
+                "Low"
+              ]
+            }
+          },
+          "required": [
+            "category",
+            "issue"
+          ]
+        },
+        "intent": {
+          "type": "string",
+          "enum": [
+            "service_request",
+            "information",
+            "human_requested",
+            "other"
+          ]
+        },
+        "booking": {
+          "type": "object",
+          "properties": {
+            "preferred_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "preferred_time": {
+              "type": "string",
+              "enum": [
+                "Morning",
+                "Afternoon",
+                "Evening",
+                "Any"
+              ]
+            },
+            "timezone": {
+              "type": "string"
+            }
+          }
+        },
+        "transcript_summary": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "recording_consent": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "customer",
+        "service",
+        "intent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "type": "function",
+    "name": "escalate_to_human",
+    "description": "Create a human handoff. Use for safety situations, explicit requests for a person, or when the caller is upset or the request is out of scope.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "priority": {
+          "type": "string",
+          "enum": [
+            "urgent",
+            "normal"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "callback_phone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "priority",
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "type": "function",
+    "name": "end_call",
+    "description": "End the call after the summary has been read back.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "Booking Requested",
+            "Information Provided",
+            "Human Handoff",
+            "Emergency Escalated",
+            "Out of Area",
+            "Spam"
+          ]
+        }
+      },
+      "required": [
+        "outcome"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

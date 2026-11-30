@@ -1,0 +1,29 @@
+{
+  "name": "hvac-plus-ai-automation",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent proof of concept: AI voice receptionist and event-driven automation for a fictional U.S. HVAC business (Texas Comfort HVAC).",
+  "author": "Saizul Amin (https://saizul.com)",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "apps/dashboard"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck -w @hvac-plus/engine && npm run build -w @hvac-plus/engine && npm run typecheck -w @hvac-plus/dashboard",
+    "lint": "eslint .",
+    "test": "npm run test -w @hvac-plus/engine",
+    "acceptance": "node scripts/acceptance-report.mjs",
+    "workflows": "node scripts/gen-workflows.mjs",
+    "build": "npm run build -w @hvac-plus/engine && npm run build -w @hvac-plus/dashboard"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}
