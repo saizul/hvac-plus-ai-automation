@@ -2,7 +2,7 @@
   "name": "@hvac-plus/engine",
   "version": "0.1.0",
   "description": "Core engine: intake validation, lead rules, CRM upsert + readback, bounded retry, idempotent outbox and booking state machine.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "author": "Saizul Amin",
   "type": "module",
   "main": "./dist/index.js",

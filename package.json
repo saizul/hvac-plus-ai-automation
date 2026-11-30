@@ -4,7 +4,7 @@
   "private": true,
   "description": "Independent proof of concept: AI voice receptionist and event-driven automation for a fictional U.S. HVAC business (Texas Comfort HVAC).",
   "author": "Saizul Amin (https://saizul.com)",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "workspaces": [
     "packages/engine",

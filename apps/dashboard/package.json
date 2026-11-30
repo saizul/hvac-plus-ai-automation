@@ -2,7 +2,7 @@
   "name": "@hvac-plus/dashboard",
   "version": "0.1.0",
   "private": true,
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "next dev -p 3100",
     "build": "next build",

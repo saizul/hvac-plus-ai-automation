@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/saizul/hvac-plus-ai-automation/actions/workflows/ci.yml/badge.svg)](https://github.com/saizul/hvac-plus-ai-automation/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/saizul/hvac-plus-ai-automation)](https://github.com/saizul/hvac-plus-ai-automation/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: All rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-red.svg)](LICENSE)
 
 A reusable, event-driven automation core for home-services businesses: an AI receptionist takes the call, and the system validates the intake, qualifies the lead, stores a durable booking request, syncs HubSpot with write **and readback** verification, escalates to a human when needed, and recovers from integration failures without losing or duplicating anything.
 
@@ -70,4 +70,4 @@ Copy `packages/engine/src/config/hvac.ts`, change the service area, categories, 
 
 Built by [Saizul Amin](https://saizul.com), AI agent and automation developer. Case study: [saizul.com/project/?id=hvac-plus](https://saizul.com/project/?id=hvac-plus). Need something similar? [Book a call](https://saizul.com/contact/).
 
-MIT licensed.
+All rights reserved. This code is published for viewing only; no use, copying, modification or deployment is permitted without written permission. See [LICENSE](LICENSE). For a licensed or custom build, [get in touch](https://saizul.com/contact/).
